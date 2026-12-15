@@ -1,41 +1,99 @@
 
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass
 class GeoData:
 
-    def __init__(self, rec: dict):
-        self.city: str = rec.get("name", "Unknown")
-        self.lat: float = rec.get("lat", 0.0)
-        self.lon: float = rec.get("lon", 0.0)
+    city: str
+    lat: float
+    lon: float
 
-    def __str__(self) -> str:
-        return (
-            f"Coordinates of {self.city}: "
-            f"{self.lat}, {self.lon}"
+    @classmethod
+    def from_api(cls, rec: dict[str, Any]) -> "GeoData":
+
+        try:
+            city = rec["name"]
+            lat = float(rec["lat"])
+            lon = float(rec["lon"])
+
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(
+                "The geocoding API returned invalid location data."
+            ) from error
+
+        if not city:
+            raise ValueError("The API did not return a city name.")
+
+        if not (-90 <= lat <= 90) or not (-180 <= lon <= 180):
+            raise ValueError("The API returned invalid coordinates.")
+
+        return cls(
+            city=city,
+            lat=lat,
+            lon=lon
         )
 
-    def to_dict(self) -> dict:
-        return self.__dict__
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "city": self.city,
+            "lat": self.lat,
+            "lon": self.lon
+        }
 
 
+@dataclass
 class SunData:
 
-    def __init__(self, rec: dict):
-        self.date: str = rec.get("date", "")
-        self.sunrise: str = rec.get("sunrise", "")
-        self.sunset: str = rec.get("sunset", "")
-        self.day_length: int = rec.get("day_length", 0)
-        self.moon_phase: str = rec.get("moon_phase", "")
-        self.moon_illumination: float = rec.get(
-            "moon_illumination", 0.0
-        )
-        self.moonrise: str = rec.get("moonrise", "")
-        self.moonset: str = rec.get("moonset", "")
+    date: str
+    sunrise: str
+    sunset: str
+    day_length: int
+    moon_phase: str
+    moon_illumination: float
+    moonrise: str
+    moonset: str
 
-    def __str__(self) -> str:
-        return (
-            f"Sun information for {self.date}: "
-            f"Sunrise {self.sunrise}, "
-            f"Sunset {self.sunset}"
+    @classmethod
+    def from_api(cls, rec: dict[str, Any]) -> "SunData":
+        try:
+            date = rec["date"]
+            sunrise = rec["sunrise"]
+            sunset = rec["sunset"]
+            day_length = int(rec["day_length"])
+
+            moon_phase = rec.get("moon_phase", "Not available")
+            moon_illumination = float(
+                rec.get("moon_illumination", 0.0)
+            )
+            moonrise = rec.get("moonrise", "Not available")
+            moonset = rec.get("moonset", "Not available")
+
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(
+                "The Sunrise-Sunset API returned invalid data."
+            ) from error
+
+        return cls(
+            date=date,
+            sunrise=sunrise,
+            sunset=sunset,
+            day_length=day_length,
+            moon_phase=moon_phase,
+            moon_illumination=moon_illumination,
+            moonrise=moonrise,
+            moonset=moonset
         )
 
-    def to_dict(self) -> dict:
-        return self.__dict__
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "date": self.date,
+            "sunrise": self.sunrise,
+            "sunset": self.sunset,
+            "day_length": self.day_length,
+            "moon_phase": self.moon_phase,
+            "moon_illumination": self.moon_illumination,
+            "moonrise": self.moonrise,
+            "moonset": self.moonset
+        }

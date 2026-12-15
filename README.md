@@ -1,146 +1,285 @@
-# fagskole_programmering
 
 # API-prosjekt – Dataanalyse
 
-## Endringer
+## 1. Om prosjektet
 
-I Arbeidskrav 2 er prosjektet fra Arbeidskrav 1 videreutviklet ved å organisere koden i egne klasser og bruke arv.
+Dette prosjektet er utviklet som en del av programmeringsfaget ved Fagskolen i Viken.
 
-De viktigste endringene er:
+Formålet er å hente, behandle og analysere data fra to forskjellige API-er ved hjelp av Python.
 
-- Opprettet `data_models.py` med klassene `GeoData` og `SunData`, som gjør API-data om til Python-objekter.
-- Opprettet `api_base.py` med en abstrakt klasse kalt `ApiBase`.
-- `ApiBase` inneholder felles funksjonalitet for API-forespørsler gjennom metoden `getrequest()`.
-- Opprettet `OpenWeatherMapApi` og `SunriseSunsetApi`, som begge arver fra `ApiBase`.
-- API-klassene implementerer metoden `get_results()` og gjør om dataene fra API-ene til objekter av riktig klasse.
-- Hovedprogrammet bruker nå klassene til å hente og behandle API-data.
+Prosjektet kombinerer geografiske data med informasjon om soloppgang, solnedgang og månen. Ved å bruke koordinater fra det første API-et som parametere i det andre API-et, viser prosjektet hvordan flere API-er kan brukes sammen.
 
-Funksjonaliteten fra Arbeidskrav 1 er beholdt.
+Programmet bruker norske byer som utgangspunkt for analysene.
 
-## Om prosjektet
+## 2. Funksjonalitet
 
-Dette prosjektet er et Python-program som henter og analyserer data fra to forskjellige API-er.
+Programmet kan:
 
-Programmet bruker:
+- Hente geografiske koordinater for en norsk by.
+- Hente informasjon om soloppgang og solnedgang.
+- Hente informasjon om månefase og månebelysning.
+- Analysere endringen i dagslengde gjennom september 2026.
+- Finne dagen med høyest månebelysning i en periode på omtrent seks måneder.
+- Demonstrere bruk av datetime, timedelta og ISO 8601.
+- Håndtere flere typer feil fra API-ene.
 
-1. **OpenWeatherMap Geocoding API** for å finne geografiske koordinater for norske byer.
-2. **Sunrise-Sunset API** for å hente informasjon om soloppgang, solnedgang og månen basert på koordinatene.
+Brukeren kan skrive inn en norsk by. Hvis ingen by oppgis, brukes Oslo som standardvalg.
 
-Programmet bruker Oslo som eksempel for analysene.
+## 3. API-er
 
-## API-nøkkel
+Prosjektet bruker to API-er.
 
-OpenWeatherMap krever en API-nøkkel. API-nøkkelen lagres trygt ved hjelp av Python `keyring` og ligger derfor ikke direkte i kildekoden.
+### OpenWeatherMap Geocoding API
 
-For å lagre sin egen API-nøkkel i Keyring kan man bruke:
+OpenWeatherMap brukes til å finne geografiske koordinater basert på et bynavn.
 
-```bash
-python -m keyring set openweathermap api-key
+API-dokumentasjon:
+https://openweathermap.org/api
+
+Eksempel på parametere:
+
+| Parameter | Beskrivelse |
+|---|---|
+| q | Bynavn og landskode |
+| limit | Maksimalt antall resultater |
+| appid | Personlig API-nøkkel |
+
+Eksempel på forespørsel:
+
+```text
+q=Oslo,NO
+limit=1
+appid=YOUR_API_KEY
 ```
 
-Deretter skriver man inn sin egen OpenWeatherMap API-nøkkel.
+API-et returnerer blant annet:
 
-Sunrise-Sunset API krever ikke API-nøkkel.
+- Navn på byen
+- Breddegrad (lat)
+- Lengdegrad (lon)
 
-## Installasjon
+Disse koordinatene brukes videre i Sunrise-Sunset API.
 
-Programmet krever Python og følgende Python-pakker:
+### Sunrise-Sunset API
 
-```bash
-pip install requests keyring
-```
+Sunrise-Sunset API brukes til å hente sol- og måneinformasjon basert på geografiske koordinater og dato.
 
-Det anbefales å bruke et virtuelt miljø (`.venv`).
+API-dokumentasjon:
+https://sunrise-sunset.org/api
 
-## Prosjektstruktur
+Eksempel på parametere:
+
+| Parameter | Beskrivelse |
+|---|---|
+| lat | Breddegrad |
+| lng | Lengdegrad |
+| date_start | Startdato |
+| date_end | Sluttdato |
+
+API-et returnerer informasjon som:
+
+- Dato
+- Soloppgang
+- Solnedgang
+- Dagslengde
+- Månefase
+- Månebelysning
+- Måneoppgang
+- Månenedgang
+
+Responsen behandles og konverteres til Python-objekter ved hjelp av dataclasses.
+
+## 4. Hvordan API-ene brukes sammen
+
+Prosjektet bruker en kjede med to API-kall:
+
+1. Brukeren skriver inn et bynavn.
+2. OpenWeatherMap Geocoding API finner byens breddegrad og lengdegrad.
+3. Python-programmet henter koordinatene fra API-responsen.
+4. Koordinatene sendes som parametere til Sunrise-Sunset API.
+5. Sunrise-Sunset API returnerer sol- og måneinformasjon.
+6. Programmet behandler og analyserer resultatene.
+
+Dette viser hvordan data fra ett API kan brukes som input til et annet API.
+
+## 5. Prosjektstruktur
 
 ```text
 fagskole_programmering/
 │
 ├── arbeidskrav1/
-│   ├── open_weather_map_api.py
 │   ├── api_base.py
 │   ├── data_models.py
+│   ├── open_weather_map_api.py
 │   ├── openweathermap_api.py
 │   └── sunrise_sunset_api.py
 │
+├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-## Kjøre programmet
+## 6. Klasser og objektorientert programmering
+
+Prosjektet bruker objektorientert programmering for å organisere API-kommunikasjonen og dataene.
+
+### ApiBase
+
+`ApiBase` er en abstrakt baseklasse.
+
+Den inneholder den konkrete metoden `getrequest()`, som utfører API-forespørsler og håndterer feil.
+
+Den abstrakte metoden `getresults()` må implementeres av klassene som arver fra `ApiBase`.
+
+### OpenWeatherMapApi
+
+Denne klassen arver fra `ApiBase`.
+
+Den henter geografiske data fra OpenWeatherMap og konverterer responsen til et `GeoData`-objekt.
+
+### SunriseSunsetApi
+
+Denne klassen arver fra `ApiBase`.
+
+Den henter sol- og måneinformasjon og konverterer responsen til en liste med `SunData`-objekter.
+
+### GeoData og SunData
+
+Disse klassene er dataclasses som representerer dataene fra API-ene.
+
+De gjør det enklere å organisere og arbeide med informasjonen i Python.
+
+## 7. Installasjon
+
+Prosjektet krever Python 3 og internettforbindelse.
+
+### Opprett virtuelt miljø
 
 Åpne terminalen i prosjektmappen og kjør:
+
+```bash
+python -m venv .venv
+```
+
+### Aktiver virtuelt miljø
+
+Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+### Installer avhengigheter
+
+```bash
+pip install -r requirements.txt
+```
+
+## 8. API-nøkkel
+
+OpenWeatherMap krever en personlig API-nøkkel.
+
+For å skaffe en nøkkel:
+
+1. Gå til https://openweathermap.org/
+2. Opprett en konto.
+3. Logg inn.
+4. Finn API Keys i kontoen din.
+5. Opprett eller kopier en API-nøkkel.
+
+Prosjektet bruker Keyring for å lagre nøkkelen lokalt.
+
+Lagre nøkkelen ved å kjøre:
+
+```bash
+python -m keyring set openweathermap api-key
+```
+
+Skriv inn din egen API-nøkkel når terminalen ber om det.
+
+Programmet henter nøkkelen automatisk fra Keyring.
+
+API-nøkkelen skal aldri skrives direkte inn i kildekoden eller lastes opp til GitHub.
+
+Sunrise-Sunset API krever ikke API-nøkkel.
+
+## 9. Hvordan kjøre programmet
+
+Kontroller at:
+
+- Det virtuelle miljøet er aktivert.
+- Avhengighetene er installert.
+- OpenWeatherMap API-nøkkelen er lagret i Keyring.
+
+Kjør deretter:
 
 ```bash
 python arbeidskrav1/open_weather_map_api.py
 ```
 
-Før programmet kjøres må OpenWeatherMap API-nøkkelen være lagret i Keyring.
+Programmet spør etter en norsk by.
 
-## Hva programmet gjør
+Hvis du trykker Enter uten å skrive inn en by, brukes Oslo.
 
-Programmet:
+## 10. Feilhåndtering
 
-- Henter koordinater for Oslo, Bergen og Trondheim fra OpenWeatherMap.
-- Bruker koordinatene fra OpenWeatherMap som input til Sunrise-Sunset API.
-- Henter dagens soloppgang og solnedgang.
-- Henter dagens månefase og månebelysning.
-- Henter solinformasjon for alle dagene i september 2026.
-- Beregner hvor mye kortere dagslyset blir fra 1. til 30. september.
-- Finner dagen med høyest månebelysning de siste seks månedene.
-- Gjennomfører en egen analyse av endringen i dagslengde.
-- Demonstrerer bruk av `datetime`, `timedelta` og ISO 8601-datoformat.
+Programmet har feilhåndtering for flere situasjoner.
 
-## Klasser og arv
+Eksempler:
 
-Prosjektet bruker objektorientert programmering for å organisere API-kallene og dataene.
+- Manglende API-nøkkel.
+- Feil API-nøkkel.
+- Ugyldig bynavn.
+- Manglende data fra API-et.
+- Ugyldig JSON-respons.
+- Manglende internettforbindelse.
+- Timeout ved API-forespørsler.
+- API rate limit.
+- Ugyldig responsformat.
 
-### ApiBase
+Feil håndteres med try/except, validering og forståelige feilmeldinger.
 
-`ApiBase` er en abstrakt baseklasse som inneholder felles funksjonalitet for API-forespørsler. Klassen bruker `ABC` og `abstractmethod` fra Python-biblioteket `abc`.
+## 11. Begrensninger
 
-### GeoData og SunData
+Programmet er avhengig av at de eksterne API-ene er tilgjengelige.
 
-Disse klassene brukes til å representere dataene som hentes fra API-ene. De tar imot dictionaries fra API-responsene og gjør dataene om til Python-objekter.
+Resultatene kan derfor påvirkes av:
 
-### OpenWeatherMapApi og SunriseSunsetApi
+- Nettverkstilkobling.
+- API-tilgjengelighet.
+- API-enes bruksgrenser.
+- Gyldigheten til API-nøkkelen.
+- Hvilke datoer og data API-ene tilbyr.
 
-Disse klassene arver fra `ApiBase` og implementerer egne metoder for å hente og behandle data fra hvert sitt API.
+OpenWeatherMap krever en API-nøkkel, mens Sunrise-Sunset API ikke krever autentisering.
 
-## API-er
+## 12. Mulige videreutviklinger
 
-### OpenWeatherMap
+Prosjektet kan videreutvikles ved å:
 
-OpenWeatherMap brukes til å hente geografiske koordinater basert på bynavn.
+- Legge til flere land og byer.
+- La brukeren velge analyseperiode.
+- Visualisere dagslengde og månebelysning i grafer.
+- Lagre API-resultater lokalt.
+- Lage et grafisk brukergrensesnitt.
+- Legge til automatiserte tester.
 
-API: https://openweathermap.org/api
+## 13. Bruk av KI
 
-### Sunrise-Sunset API
+ChatGPT har blitt brukt som et støtteverktøy under arbeidet med prosjektet.
 
-Sunrise-Sunset API brukes til å hente informasjon om soloppgang, solnedgang og måneinformasjon basert på breddegrad, lengdegrad og dato.
+KI har blant annet blitt brukt til å forstå objektorientert programmering, arv, abstrakte klasser, dataclasses, type hints og feilhåndtering.
 
-API: https://sunrise-sunset.org/api
+KI har også blitt brukt til å diskutere kodeforbedringer og strukturering av prosjektet.
 
-## Bruk av KI
+Eksempler på spørsmål:
 
-ChatGPT har blitt brukt som et støtteverktøy under arbeidet med Arbeidskrav 2. Bruken har hovedsakelig vært knyttet til å forstå objektorientert programmering, strukturering av Python-kode og feilsøking.
-
-KI har blitt brukt til å diskutere mulige løsninger, få forklaringer på konsepter som arv og abstrakte klasser, samt få innspill til hvordan eksisterende kode kan forbedres og organiseres.
-
-Eksempler på spørsmål om temaene i oppgaven:
-
-- Hva er forskjellen på en klasse og en funksjon i Python?
-- Hvorfor bruker man `def` inni en klasse?
-- Hva gjør `__init__` og hvorfor trenger man `self`?
-- Hva betyr arv i Python, og hvorfor bruker man det?
-- Hva er en abstrakt klasse, og hvorfor trenger man det?
+- Hva er forskjellen på en klasse og en funksjon?
+- Hva er en abstrakt klasse?
+- Hvordan fungerer arv i Python?
 - Hva gjør `super().__init__()`?
-- Hvordan kan jeg gjøre data fra et API om til objekter i Python?
-- Hva er forskjellen på `@abstractmethod` og en vanlig metode?
+- Hva er dataclasses?
+- Hvordan håndterer man API-feil?
+- Hvordan kan man validere JSON-data?
 
-## Viktig om API-nøkkelen
-
-API-nøkkelen skal ikke legges direkte inn i Python-koden eller lastes opp til GitHub.
-
-Hver bruker må skaffe sin egen OpenWeatherMap API-nøkkel og lagre den lokalt i Keyring.
+All kode og alle løsninger skal gjennomgås og forstås før innlevering.
